@@ -1,0 +1,112 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>POS System</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; }
+        .order-form { border: 1px solid #ccc; padding: 20px; border-radius: 5px; background: #f9f9f9; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        button { background: #4CAF50; color: white; padding: 10px 20px; border: none; cursor: pointer; border-radius: 4px; font-size: 16px; }
+        button:hover { background: #45a049; }
+        .error { color: red; margin-top: 10px; }
+        .success { color: green; margin-top: 10px; }
+        .order-item { background: white; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <h1>🍽️ Submit Online Order</h1>
+    <div class="order-form">
+        <div class="form-group">
+            <label>Customer Name:</label>
+            <input type="text" id="customerName" placeholder="Enter your name" value="John Doe">
+        </div>
+        
+        <div class="form-group">
+            <label>Select Item:</label>
+            <select id="itemSelect">
+                <option value="15.00">Test Product Combo - $15.00</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label>Quantity:</label>
+            <input type="number" id="quantity" value="1" min="1">
+        </div>
+        
+        <button onclick="placeOrder()">Place Order Instantly</button>
+        <div id="message"></div>
+    </div>
+
+    <script>
+        async function placeOrder() {
+            const customerName = document.getElementById('customerName').value;
+            const quantity = parseInt(document.getElementById('quantity').value);
+            const price = 15.00;
+            const total = price * quantity;
+            
+            const orderData = {
+                customer_name: customerName,
+                total_amount: total,
+                items: [
+                    {
+                        menu_item_id: 1,
+                        quantity: quantity,
+                        name: "Test Product Combo",
+                        price: price
+                    }
+                ]
+            };
+            
+            console.log('📤 Sending order:', orderData);
+            
+            try {
+                const response = await fetch('/api/orders', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(orderData)
+                });
+                
+                const data = await response.json();
+                console.log('📥 Response:', data);
+                
+                if (response.ok) {
+                    document.getElementById('message').innerHTML = 
+                        `<div class="success">✅ Order #${data.order_id} placed successfully! Total: $${data.total_amount}</div>`;
+                    document.getElementById('message').style.color = 'green';
+                } else {
+                    document.getElementById('message').innerHTML = 
+                        `<div class="error">❌ Error: ${JSON.stringify(data)}</div>`;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('message').innerHTML = 
+                    `<div class="error">❌ Failed to place order: ${error.message}</div>`;
+            }
+        }
+        
+        // Load menu items on page load
+        async function loadMenu() {
+            try {
+                const response = await fetch('/api/admin/menu');
+                const items = await response.json();
+                const select = document.getElementById('itemSelect');
+                select.innerHTML = '';
+                items.forEach(item => {
+                    const option = document.createElement('option');
+                    option.value = item.price;
+                    option.textContent = `${item.name} - $${item.price}`;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Failed to load menu:', error);
+            }
+        }
+        
+        loadMenu();
+    </script>
+</body>
+</html>
